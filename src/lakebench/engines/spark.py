@@ -317,12 +317,30 @@ class Spark(BaseEngine):
         Append an array to a Delta table.
         """
         schema = self._convert_generic_to_specific_schema(generic_schema)
+        mode = "append"
+        if ("scale_factor", "DOUBLE") in generic_schema:
+            from pyspark.sql.utils import AnalysisException
+
+            try:
+                existing = self.spark.read.format("delta").load(table_uri).schema
+            except AnalysisException as exc:
+                if exc.getErrorClass() != "PATH_NOT_FOUND":
+                    raise
+                mode = "errorifexists"
+            else:
+                types = {field.name: field.dataType.simpleString() for field in existing}
+                self._check_result_scale_type(types.get("scale_factor"))
+            # Spark verifies Python types before writing a DoubleType column.
+            results = [
+                dict(row, scale_factor=float(row["scale_factor"])) if row.get("scale_factor") is not None else row
+                for row in results
+            ]
         # Use default order of columns in dictionary
         columns = list(results[0].keys())
         df = self.spark.createDataFrame(results, schema=schema).select(*columns)
         df.write.format("delta").option("mergeSchema", "true").option("delta.enableDeletionVectors", "false").option(
             "delta.autoOptimize.autoCompact", "true"
-        ).option("delta.autoOptimize.optimizeWrite", "true").mode("append").save(table_uri)
+        ).option("delta.autoOptimize.optimizeWrite", "true").mode(mode).save(table_uri)
 
     def get_total_cores(self) -> int:
         """

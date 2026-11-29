@@ -94,7 +94,7 @@ class ELTBench(BaseBenchmark):
         self,
         engine: BaseEngine,
         scenario_name: str,
-        scale_factor: Optional[int] = None,
+        scale_factor: Optional[float] = None,
         input_parquet_folder_uri: Optional[str] = None,
         result_table_uri: Optional[str] = None,
         save_results: bool = False,

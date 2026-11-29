@@ -37,7 +37,7 @@ class TPCDS(_LoadAndQuery):
         The engine to use for executing the benchmark.
     scenario_name : str
         The name of the benchmark scenario.
-    scale_factor : int, optional
+    scale_factor : float, optional
         Dataset scale factor. SF1000 and SF10000 use matching TPC-DS 4.0.0 stream 0
         query substitutions. Other values use SF1000 substitutions and emit a warning.
     query_list : list of str, optional

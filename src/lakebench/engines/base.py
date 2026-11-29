@@ -444,6 +444,14 @@ class BaseEngine(ABC):
         }
         return pa.schema([(name, type_mapping[data_type]) for name, data_type in generic_schema])
 
+    @staticmethod
+    def _check_result_scale_type(scale_type: Optional[str]) -> None:
+        if scale_type != "double":
+            raise ValueError(
+                f"Result table scale_factor must be DOUBLE (found {scale_type or 'no column'}). "
+                "Use a new result_table_uri or migrate historical rows to a new table with scale_factor cast to DOUBLE."
+            )
+
     def _append_results_to_delta(self, table_uri: str, results: list, generic_schema: list):
         """
         Appends a list of result records to an existing Delta table.
@@ -472,6 +480,22 @@ class BaseEngine(ABC):
         from ..engines.delta_rs import DeltaRs
 
         schema = self._convert_generic_to_specific_schema(generic_schema=generic_schema)
+
+        writer = DeltaRs()
+        destination = table_uri
+        mode = "append"
+        if ("scale_factor", "DOUBLE") in generic_schema:
+            from deltalake.exceptions import TableNotFoundError
+
+            try:
+                destination = writer.DeltaTable(table_uri, storage_options=self.storage_options)
+            except TableNotFoundError:
+                # A concurrent creator must not turn this into an unchecked append.
+                mode = "error"
+            else:
+                fields = {field.name: field.type for field in destination.schema().fields}
+                scale_type = fields.get("scale_factor")
+                self._check_result_scale_type(getattr(scale_type, "type", None))
 
         # Extract engine_metadata and convert to map format, otherwise is interpreted as a Struct
         index = schema.get_field_index("engine_properties")
@@ -504,13 +528,7 @@ class BaseEngine(ABC):
         table = table.append_column("engine_properties", engine_map_array)
         table = table.append_column("execution_telemetry", execution_map_array)
 
-        if version("deltalake").startswith("0."):
-            DeltaRs().write_deltalake(table_uri, table, mode="append", schema_mode="merge", engine="rust")
-        else:
-            DeltaRs().write_deltalake(
-                table_or_uri=table_uri,
-                data=table,
-                mode="append",
-                schema_mode="merge",
-                storage_options=self.storage_options,
-            )
+        options = {"engine": "rust"} if version("deltalake").startswith("0.") else {}
+        writer.write_deltalake(
+            destination, table, mode=mode, schema_mode="merge", storage_options=self.storage_options, **options
+        )

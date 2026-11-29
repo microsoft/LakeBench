@@ -334,8 +334,13 @@ class DatabricksSQLWarehouse(BaseEngine):
         self.execute_sql_statement(
             f"CREATE TABLE IF NOT EXISTS delta.`{table_uri}` "
             f"({', '.join(f'{column} {data_type}' for column, data_type in generic_schema)}) "
-            "TBLPROPERTIES ('delta.enableDeletionVectors' = 'false')"
+            "USING DELTA TBLPROPERTIES ('delta.enableDeletionVectors' = 'false')"
         )
+
+        if ("scale_factor", "DOUBLE") in generic_schema:
+            description = self.execute_sql_query(f"DESCRIBE TABLE delta.`{table_uri}`", return_data=True)
+            types = dict(zip(description["col_name"], description["data_type"]))
+            self._check_result_scale_type(types.get("scale_factor"))
 
         def format_value(value):
             if value is None:
@@ -353,7 +358,7 @@ class DatabricksSQLWarehouse(BaseEngine):
             return str(value)
 
         columns = list(results[0].keys())
-        values = ", ".join("(" + ", ".join(format_value(value) for value in row.values()) + ")" for row in results)
+        values = ", ".join("(" + ", ".join(format_value(row[column]) for column in columns) + ")" for row in results)
         self.execute_sql_statement(f"INSERT INTO delta.`{table_uri}` ({', '.join(columns)}) VALUES {values}")
 
     def get_total_cores(self) -> int:

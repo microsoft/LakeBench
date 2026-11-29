@@ -19,13 +19,13 @@ class _TPCDataGenerator:
     GEN_UTIL = ""
     GEN_TYPE = ""
 
-    def __init__(self, scale_factor: int, target_folder_uri: str, target_row_group_size_mb: int = 128) -> None:
+    def __init__(self, scale_factor: float, target_folder_uri: str, target_row_group_size_mb: int = 128) -> None:
         """
         Initialize the TPC data generator with a scale factor.
 
         Parameters
         ----------
-        scale_factor: int
+        scale_factor: float
             The scale factor for the data generation.
         target_folder_uri: str
             Test data will be written to this location where tables are represented as folders containing parquet files.
