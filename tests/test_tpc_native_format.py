@@ -101,7 +101,7 @@ def test_native_outputs_use_official_generator_file_names(tmp_path, fake_executa
     assert [path.name for path in (output_dir / "nation").glob("*")] == ["nation.tbl"]
 
 
-def test_native_part_names_match_official_parallel_generators():
+def test_native_part_names_match_official_parallel_generators(fake_executable):  # noqa: F811
     tpch = _TPCHRsDataGenerator(scale_factor=1, target_folder_uri="/tmp/x", table_list=["orders"])
     tpcds = _TPCDSRsDataGenerator(scale_factor=1, target_folder_uri="/tmp/x", table_list=["store_sales"])
 
@@ -114,7 +114,7 @@ def test_native_part_names_match_official_parallel_generators():
     assert tpcds._native_output_file_name("store_sales", 3, 4) == "store_sales_3_4.dat"
 
 
-def test_native_globs_match_every_official_part_name():
+def test_native_globs_match_every_official_part_name(fake_executable):  # noqa: F811
     from fnmatch import fnmatch
 
     for benchmark, generator, table in (
