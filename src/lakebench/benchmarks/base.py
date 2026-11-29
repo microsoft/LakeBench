@@ -82,7 +82,7 @@ class BaseBenchmark(ABC):
         ("benchmark", "STRING"),
         ("benchmark_version", "STRING"),
         ("mode", "STRING"),
-        ("scale_factor", "INT"),
+        ("scale_factor", "DOUBLE"),
         ("scenario", "STRING"),
         ("total_cores", "SMALLINT"),
         ("compute_size", "STRING"),

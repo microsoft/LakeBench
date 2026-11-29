@@ -200,7 +200,7 @@ class _LoadAndQuery(BaseBenchmark):
         self,
         engine: BaseEngine,
         scenario_name: str,
-        scale_factor: Optional[int] = None,
+        scale_factor: Optional[float] = None,
         query_list: Optional[List[str]] = None,
         input_parquet_folder_uri: Optional[str] = None,
         result_table_uri: Optional[str] = None,

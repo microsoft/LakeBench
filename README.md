@@ -286,6 +286,22 @@ The `analyze` option supports:
 
 For backward compatibility, `analyze=True` is equivalent to `"full"` and `analyze=False` is equivalent to `"none"`. Engine-specific statistics behavior is documented on each [engine page](docs/engines/README.md).
 
+## Persisted benchmark scale factors
+
+When `save_results=True`, LakeBench stores `scale_factor` as a nullable Delta
+`DOUBLE`. For example, SF0.1, SF0.25 and SF1 read back as 0.1, 0.25 and 1.0.
+All result writers refuse to append to an existing table whose scale column is
+missing or has another type, including legacy `INT` tables. This applies to
+integer-only runs as well.
+
+To start a new history, point `result_table_uri` at an unused location. To
+retain history, pause writers, copy the old rows into a **new** Delta table
+with `CAST(scale_factor AS DOUBLE) AS scale_factor` and every other column
+unchanged, then verify the schema, row count and scale values before switching
+writers to the new URI. Keep the old table for comparison. Previously truncated
+values (for example, SF0.1 recorded as 0) require independent run records to
+recover their original scale.
+
 ## Configure an engine
 
 Construct the engine appropriate for your runtime, storage, and pricing requirements, then pass it to any supported benchmark. See the [engine documentation index](docs/engines/README.md) for installation and configuration.

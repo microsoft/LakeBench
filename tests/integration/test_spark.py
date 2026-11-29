@@ -126,3 +126,25 @@ def test_eltbench_spark(tpcds_parquet_dir, tmp_path):
     results, exc = _run(engine, ELTBench, tpcds_parquet_dir, "light", "ELTBench", scale_factor=0.1)
     if results is not None:
         report_and_assert(results, "ELTBench", "Spark", exc, min_pass_rate=1.0)
+
+
+@pytest.mark.integration
+def test_spark_result_scale_round_trip_and_legacy_refusal(tmp_path, _spark_session_lifecycle):
+    from lakebench.benchmarks.base import BaseBenchmark
+    from lakebench.engines.spark import Spark
+
+    spark = _spark_session_lifecycle
+    engine = Spark.__new__(Spark)
+    engine.spark = spark
+    uri = str(tmp_path / "results")
+    for value in (1, 0.1, 0.25):
+        engine._append_results_to_delta(uri, [{"scale_factor": value}], BaseBenchmark.RESULT_SCHEMA)
+    stored = spark.read.format("delta").load(uri)
+    assert stored.schema["scale_factor"].dataType.simpleString() == "double"
+    assert sorted(row.scale_factor for row in stored.collect()) == [0.1, 0.25, 1.0]
+
+    legacy = str(tmp_path / "legacy")
+    spark.sql("SELECT 1 AS scale_factor").write.format("delta").save(legacy)
+    with pytest.raises(ValueError, match="scale_factor must be DOUBLE"):
+        engine._append_results_to_delta(legacy, [{"scale_factor": 0.1}], BaseBenchmark.RESULT_SCHEMA)
+    assert [row.scale_factor for row in spark.read.format("delta").load(legacy).collect()] == [1]
