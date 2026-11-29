@@ -210,6 +210,7 @@ class ELTBench(BaseBenchmark):
         ----------
         None
         """
+        self._require_load_input()
         tables = ["store_sales", "date_dim", "store", "item", "customer"]
 
         self.mode = "light"

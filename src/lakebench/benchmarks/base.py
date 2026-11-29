@@ -115,7 +115,7 @@ class BaseBenchmark(ABC):
         self.result_table_uri = result_table_uri
         self.save_results = save_results
 
-        if not engine.SUPPORTS_MOUNT_PATH and input_parquet_folder_uri[:1] == "/":
+        if not engine.SUPPORTS_MOUNT_PATH and input_parquet_folder_uri and input_parquet_folder_uri.startswith("/"):
             raise ValueError(
                 f"""Mount path is not supported for {type(engine).__name__} engine.
                 Please provide fully qualified uri for `input_folder_uri`."""
@@ -143,6 +143,10 @@ class BaseBenchmark(ABC):
         self.timer.clear_results()
         self.results = []
         self.mode: str = None
+
+    def _require_load_input(self):
+        if not self.input_parquet_folder_uri:
+            raise ValueError("Loading benchmark data requires input_folder_uri (or input_parquet_folder_uri).")
 
     @classmethod
     def register_engine(cls, engine_class: Type[BaseEngine], benchmark_impl: Optional[Type] = None):
