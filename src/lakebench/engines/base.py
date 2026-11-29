@@ -482,7 +482,7 @@ class BaseEngine(ABC):
         engine_map_data = []
         execution_map_data = []
         for result in results:
-            engine_properties = result.pop("engine_properties", {})
+            engine_properties = result.get("engine_properties", {})
             if engine_properties:
                 map_items = [(str(k), str(v)) for k, v in engine_properties.items()]
             else:
@@ -490,7 +490,7 @@ class BaseEngine(ABC):
 
             engine_map_data.append(map_items)
 
-            execution_telemetry = result.pop("execution_telemetry", {})
+            execution_telemetry = result.get("execution_telemetry", {})
             if execution_telemetry:
                 execution_map_items = [(str(k), str(v)) for k, v in execution_telemetry.items()]
             else:
