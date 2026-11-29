@@ -255,3 +255,38 @@ def test_spark_schema_conversion_covers_sql_text():
     field = schema["sql_text"]
     assert isinstance(field.dataType, StringType)
     assert field.nullable
+
+
+@pytest.mark.parametrize("mode", ["memory", "save", "write_error"])
+def test_post_results_preserves_metadata(mode, tmp_path, monkeypatch):
+    pytest.importorskip("deltalake")
+    from lakebench.engines.base import BaseEngine
+
+    engine = BaseEngine.__new__(BaseEngine)
+    engine.storage_options = {}
+    engine.extended_engine_metadata = {"slots": 4}
+    engine.get_job_cost = lambda duration_ms: None
+    benchmark = object.__new__(_LoadAndQuery)
+    benchmark.engine = engine
+    benchmark.header_detail_dict = {}
+    benchmark.results = []
+    benchmark.mode = "power_test"
+    benchmark.save_results = mode != "memory"
+    benchmark.result_table_uri = str(tmp_path / "results")
+    benchmark.timer = timer
+    monkeypatch.setattr(timer, "results", [], raising=False)
+
+    with timer(phase="Query", test_item="q1") as timing:
+        timing.execution_telemetry = {"rows": 7}
+
+    if mode == "write_error":
+        writer = MagicMock(side_effect=OSError("simulated write failure"))
+        monkeypatch.setattr("deltalake.writer.write_deltalake", writer)
+        with pytest.raises(OSError, match="simulated write failure"):
+            benchmark.post_results()
+    else:
+        benchmark.post_results()
+
+    (row,) = benchmark.results
+    assert row["engine_properties"] == {"slots": 4}
+    assert row["execution_telemetry"] == {"rows": 7}
