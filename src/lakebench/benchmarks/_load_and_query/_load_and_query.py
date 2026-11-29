@@ -469,6 +469,7 @@ class _LoadAndQuery(BaseBenchmark):
           for each table.
         - Results are posted after all tables have been processed.
         """
+        self._require_load_input()
         # set the mode if the module is being called directly
         if inspect.currentframe().f_back.f_code.co_name not in ("run", "_run_load_and_query"):
             self.mode = "load"
