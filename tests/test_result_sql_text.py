@@ -259,7 +259,8 @@ def test_spark_schema_conversion_covers_sql_text():
 
 @pytest.mark.parametrize("mode", ["memory", "save", "write_error"])
 def test_post_results_preserves_metadata(mode, tmp_path, monkeypatch):
-    pytest.importorskip("deltalake")
+    if mode != "memory":
+        pytest.importorskip("deltalake")
     from lakebench.engines.base import BaseEngine
 
     engine = BaseEngine.__new__(BaseEngine)

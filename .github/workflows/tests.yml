@@ -64,7 +64,7 @@ jobs:
           - engine: duckdb
             allow_failure: false
             extras_flags: "--extra duckdb --extra tpcds_datagen --extra tpch_datagen"
-            test_file: "tests/integration/test_duckdb.py"
+            test_file: "tests/integration/test_duckdb.py tests/test_result_sql_text.py"
           # Daft is intentionally absent: it cannot read the Arrow `Utf8View` the TPC
           # generators emit, so every TPC and ELTBench load fails. tests/integration/test_daft.py
           # skips unless LAKEBENCH_RUN_DAFT_INTEGRATION=1, so running it here would only
