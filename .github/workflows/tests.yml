@@ -100,4 +100,13 @@ jobs:
         run: uv sync --group dev ${{ matrix.extras_flags }}
 
       - name: Run integration tests (${{ matrix.engine }})
+        env:
+          POLARS_OUTCOME_DIR: ${{ runner.temp }}/polars-outcomes
         run: uv run pytest ${{ matrix.test_file }} -v -s --tb=short -W always
+
+      - name: Upload Polars benchmark outcomes
+        if: always() && matrix.engine == 'polars'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: polars-query-outcomes
+          path: ${{ runner.temp }}/polars-outcomes/*.json
