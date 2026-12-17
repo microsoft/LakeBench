@@ -3,7 +3,7 @@ Integration tests: all benchmarks with the Polars engine.
 
 Run with:
     uv sync --group dev --extra polars --extra tpcds_datagen --extra tpch_datagen
-    uv run pytest tests/integration/test_tpc_polars.py -v -s
+    uv run pytest tests/integration/test_polars.py -v -s
 """
 
 import json
