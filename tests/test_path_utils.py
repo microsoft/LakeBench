@@ -4,6 +4,11 @@ from lakebench.utils.path_utils import abfss_to_https, to_unix_path
 
 
 class TestAbfssToHttps:
+    @pytest.mark.parametrize("path", ["runs/a@b/orders", "@latest/part@1.parquet"])
+    def test_preserves_at_signs_in_path(self, path):
+        abfss = f"abfss://data@acct.dfs.core.windows.net/{path}"
+        assert abfss_to_https(abfss) == f"https://acct.dfs.core.windows.net/data/{path}"
+
     def test_basic_conversion(self):
         abfss = "abfss://mycontainer@myaccount.dfs.core.windows.net/folder/file.parquet"
         result = abfss_to_https(abfss)
