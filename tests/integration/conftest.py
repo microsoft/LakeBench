@@ -116,6 +116,15 @@ def report_and_assert(results, benchmark_name: str, engine_label: str, run_excep
     failed = [r for r in query_results if not r["success"]]
     lf = [r for r in load_results if not r["success"]]
 
+    # A combined run can stop before its first query. Only explicit load mode
+    # can report tables, and optimization/analysis are not additional tables.
+    load_only = (
+        run_exception is None
+        and bool(load_results)
+        and all(r["phase"] == "Load" and r.get("mode") == "load" for r in results)
+    )
+    tables = [r for r in load_results if r.get("sub_phase") == "load"] if load_only else []
+
     print(f"\n{'=' * 60}")
     print(f"{benchmark_name} [{engine_label}]")
     print(
@@ -133,9 +142,9 @@ def report_and_assert(results, benchmark_name: str, engine_label: str, run_excep
         {
             "benchmark": benchmark_name,
             "engine": engine_label,
-            "unit": "queries",
-            "passed": len(passed),
-            "total": len(query_results),
+            "unit": "tables" if load_only else "queries",
+            "passed": sum(1 for r in tables if r["success"]) if load_only else len(passed),
+            "total": len(tables) if load_only else len(query_results),
             "failed": [{"name": r["test_item"], "phase": "Query", "error": r["error_message"]} for r in failed],
             "load_failed": [{"name": r["test_item"], "error": r["error_message"]} for r in lf],
             "run_exception": str(run_exception) if run_exception else None,
@@ -281,6 +290,9 @@ def _render_engine_report(engine_label: str, records: list) -> str:
 
         rate = passed / total if total > 0 else 0.0
         icon = "✅" if rate == 1.0 else ("⚠️" if rate > 0 else "❌")
+
+        if unit == "tables" and lf:
+            icon = "❌"
 
         lines += [
             f"## {bm}",
