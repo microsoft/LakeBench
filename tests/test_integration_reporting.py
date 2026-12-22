@@ -55,3 +55,33 @@ def test_failed_run_is_retained_for_compatibility_report(monkeypatch):
     assert "Compatibility note" in report
     assert "Utf8View" in report
     assert "`store`" in report
+
+
+@pytest.mark.parametrize("mode", ["load", "load_and_query", None])
+def test_load_report_uses_recorded_mode(monkeypatch, mode):
+    monkeypatch.setattr(conftest, "_RESULTS", [])
+    rows = [
+        dict(_result("Load", table, True), mode=mode, sub_phase=step)
+        for table in ("customer", "store")
+        for step in ("load", "optimize")
+    ]
+    report_and_assert(rows, "TPC-DS", "TestEngine")
+
+    report = _render_engine_report("TestEngine", conftest._RESULTS)
+    if mode == "load":
+        assert "✅ **2/2 tables passed (100.0%)**" in report
+    else:
+        assert "✅" not in report
+
+
+@pytest.mark.parametrize("aborted", [True, False])
+def test_load_report_does_not_mask_abort_or_failed_maintenance(monkeypatch, aborted):
+    monkeypatch.setattr(conftest, "_RESULTS", [])
+    rows = [
+        dict(_result("Load", "store", True), mode="load", sub_phase="load"),
+        dict(_result("Load", "store", aborted), mode="load", sub_phase="optimize"),
+    ]
+    with pytest.raises(pytest.fail.Exception):
+        report_and_assert(rows, "TPC-DS", "TestEngine", RuntimeError("stopped") if aborted else None)
+
+    assert "✅" not in _render_engine_report("TestEngine", conftest._RESULTS)
